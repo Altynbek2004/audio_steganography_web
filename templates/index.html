@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Steganography Detector</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .tab:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+            animation: slideIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            display: none;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        .result-card h3 {
+            color: #1F2937;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .status-high {
+            background: #fee;
+            color: #dc2626;
+        }
+
+        .status-medium {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-low {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .progress {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #1F2937;
+        }
+
+        .visualization {
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .message-input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+            margin: 15px 0;
+            transition: border-color 0.3s ease;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea.message-input {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #16a34a;
+            border: 1px solid #86efac;
+        }
+
+        .alert-error {
+            background: #fee;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+        }
+
+        .file-info {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 Audio Steganography Detector</h1>
+            <p>Аудио файлдардағы жасырын ақпаратты анықтау және талдау</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('analyze')">📊 Талдау</button>
+            <button class="tab" onclick="switchTab('hide')">🔒 Жасыру</button>
+            <button class="tab" onclick="switchTab('extract')">🔓 Алу</button>
+        </div>
+
+        <!-- Талдау табы -->
+        <div id="analyze" class="tab-content active">
+            <div class="card">
+                <h2>Стеганография Анықтау</h2>
+                <p style="color: #6b7280; margin: 10px 0;">WAV файлды жүктеп, жасырын деректерді іздеңіз</p>
+
+                <div class="upload-area" id="analyzeUpload" onclick="document.getElementById('analyzeFile').click()">
+                    <div class="upload-icon">📁</div>
+                    <h3>Файлды осы жерге апарыңыз немесе басыңыз</h3>
+                    <p style="color: #6b7280; margin-top: 10px;">Тек WAV форматы қолдау көрсетіледі (макс. 16MB)</p>
+                </div>
+                <input type="file" id="analyzeFile" accept=".wav" onchange="analyzeAudio()">
+
+                <div class="loading" id="analyzeLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 15px; color: #6b7280;">Талдау жүріп жатыр...</p>
+                </div>
+
+                <div class="alert alert-error" id="analyzeError"></div>
+
+                <div class="results" id="analyzeResults">
+                    <h2 style="margin: 30px 0 20px 0;">Талдау Нәтижелері</h2>
+
+                    <div class="file-info" id="fileInfo"></div>
+
+                    <div class="result-card" id="overallResult"></div>
+
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-label">LSB Күдік Деңгейі</div>
+                            <div class="stat-value" id="lsbLevel">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Спектр Күйі</div>
+                            <div class="stat-value" id="spectralStatus">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Энтропия</div>
+                            <div class="stat-value" id="entropy">-</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Chi-Square</div>
+                            <div class="stat-value" id="chiSquare">-</div>
+                        </div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>📈 Детальды Нәтижелер</h3>
+                        <div id="detailedResults"></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>📊 Визуализация</h3>
+                        <img id="visualization" class="visualization" alt="Талдау графиктері">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Жасыру табы -->
+        <div id="hide" class="tab-content">
+            <div class="card">
+                <h2>Хабарламаны Жасыру</h2>
+                <p style="color: #6b7280; margin: 10px 0;">Аудио файлға құпия хабарлама жасырыңыз</p>
+
+                <div class="upload-area" id="hideUpload" onclick="document.getElementById('hideFile').click()">
+                    <div class="upload-icon">📁</div>
+                    <h3>Аудио файлды таңдаңыз</h3>
+                </div>
+                <input type="file" id="hideFile" accept=".wav">
+
+                <textarea class="message-input" id="messageToHide" placeholder="Жасырғыңыз келген хабарламаны енгізіңіз..."></textarea>
+
+                <button class="btn btn-primary" onclick="hideMessage()" id="hideBtn">🔒 Хабарламаны Жасыру</button>
+
+                <div class="loading" id="hideLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 15px; color: #6b7280;">Хабарлама жасырылуда...</p>
+                </div>
+
+                <div class="alert alert-success" id="hideSuccess"></div>
+                <div class="alert alert-error" id="hideError"></div>
+            </div>
+        </div>
+
+        <!-- Алу табы -->
+        <div id="extract" class="tab-content">
+            <div class="card">
+                <h2>Жасырын Хабарламаны Алу</h2>
+                <p style="color: #6b7280; margin: 10px 0;">Аудио файлдан жасырылған хабарламаны алыңыз</p>
+
+                <div class="upload-area" id="extractUpload" onclick="document.getElementById('extractFile').click()">
+                    <div class="upload-icon">📁</div>
+                    <h3>Стего файлды таңдаңыз</h3>
+                </div>
+                <input type="file" id="extractFile" accept=".wav" onchange="extractMessage()">
+
+                <div class="loading" id="extractLoading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 15px; color: #6b7280;">Хабарлама алынуда...</p>
+                </div>
+
+                <div class="alert alert-error" id="extractError"></div>
+
+                <div class="results" id="extractResults">
+                    <div class="result-card">
+                        <h3>📨 Алынған Хабарлама</h3>
+                        <div class="message-output" id="extractedMessage" style="background: white; padding: 20px; border-radius: 8px; margin-top: 15px; font-family: monospace; font-size: 1.1em; word-wrap: break-word;"></div>
+                        <button class="btn btn-primary" onclick="copyMessage()" style="margin-top: 15px;">📋 Көшіріп алу</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="text-align: center; color: white; margin-top: 40px; opacity: 0.9;">
+            <p>Digital Forensics Project | Audio Steganography Detection and Analysis</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">© 2025 | Developed with Python + Flask</p>
+        </div>
+    </div>
+
+    <script>
+        // Табтарды ауыстыру
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        }
+
+        // Drag & Drop
+        ['analyzeUpload', 'hideUpload', 'extractUpload'].forEach(id => {
+            const element = document.getElementById(id);
+
+            element.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                element.classList.add('dragover');
+            });
+
+            element.addEventListener('dragleave', () => {
+                element.classList.remove('dragover');
+            });
+
+            element.addEventListener('drop', (e) => {
+                e.preventDefault();
+                element.classList.remove('dragover');
+
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    if (id === 'analyzeUpload') {
+                        document.getElementById('analyzeFile').files = files;
+                        analyzeAudio();
+                    } else if (id === 'hideUpload') {
+                        document.getElementById('hideFile').files = files;
+                    } else if (id === 'extractUpload') {
+                        document.getElementById('extractFile').files = files;
+                        extractMessage();
+                    }
+                }
+            });
+        });
+
+        // Талдау функциясы
+        async function analyzeAudio() {
+            const fileInput = document.getElementById('analyzeFile');
+            const file = fileInput.files[0];
+
+            if (!file) return;
+
+            // UI жаңарту
+            document.getElementById('analyzeLoading').style.display = 'block';
+            document.getElementById('analyzeResults').style.display = 'none';
+            document.getElementById('analyzeError').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError('analyzeError', data.error);
+                    return;
+                }
+
+                displayAnalysisResults(data);
+
+            } catch (error) {
+                showError('analyzeError', 'Қате орын алды: ' + error.message);
+            } finally {
+                document.getElementById('analyzeLoading').style.display = 'none';
+            }
+        }
+
+        // Нәтижелерді көрсету
+        function displayAnalysisResults(data) {
+            document.getElementById('analyzeResults').style.display = 'block';
+
+            // Файл ақпараты
+            document.getElementById('fileInfo').innerHTML = `
+                <strong>📄 Файл:</strong> ${data.file_info.name}<br>
+                <strong>🎵 Sample Rate:</strong> ${data.file_info.sample_rate} Hz<br>
+                <strong>⏱️ Ұзақтығы:</strong> ${data.file_info.duration.toFixed(2)} сек<br>
+                <strong>📊 Үлгілер:</strong> ${data.file_info.samples.toLocaleString()}
+            `;
+
+            // Жалпы нәтиже
+            const statusClass = `status-${data.overall.level.toLowerCase()}`;
+            document.getElementById('overallResult').innerHTML = `
+                <h3>🎯 Жалпы Қорытынды</h3>
+                <span class="status-badge ${statusClass}">${data.overall.message}</span>
+            `;
+
+            // Статистика
+            document.getElementById('lsbLevel').textContent = data.lsb_analysis.suspicion_level;
+            document.getElementById('spectralStatus').textContent = data.spectral_analysis.suspicion ? 'КҮДІКТІ' : 'ТАЗА';
+            document.getElementById('entropy').textContent = data.statistical_analysis.entropy.toFixed(2);
+            document.getElementById('chiSquare').textContent = data.lsb_analysis.chi_square.toFixed(2);
+
+            // Детальды нәтижелер
+            document.getElementById('detailedResults').innerHTML = `
+                <div style="margin: 15px 0;">
+                    <strong>LSB Талдауы:</strong><br>
+                    ${data.lsb_analysis.message}<br>
+                    <small>0-лер: ${(data.lsb_analysis.zero_ratio * 100).toFixed(2)}% |
+                    1-лер: ${(data.lsb_analysis.one_ratio * 100).toFixed(2)}%</small>
+                </div>
+                <div style="margin: 15px 0;">
+                    <strong>Спектралды Талдау:</strong><br>
+                    ${data.spectral_analysis.message}<br>
+                    <small>Жоғары жиілік энергиясы: ${(data.spectral_analysis.high_freq_ratio * 100).toFixed(2)}%</small>
+                </div>
+                <div style="margin: 15px 0;">
+                    <strong>Статистикалық Талдау:</strong><br>
+                    ${data.statistical_analysis.message}<br>
+                    <small>Орташа: ${data.statistical_analysis.mean.toFixed(2)} |
+                    Стандартты ауытқу: ${data.statistical_analysis.std.toFixed(2)}</small>
+                </div>
+            `;
+
+            // Визуализация
+            document.getElementById('visualization').src = 'data:image/png;base64,' + data.visualization;
+        }
+
+        // Хабарламаны жасыру
+        async function hideMessage() {
+            const fileInput = document.getElementById('hideFile');
+            const messageInput = document.getElementById('messageToHide');
+            const file = fileInput.files[0];
+            const message = messageInput.value.trim();
+
+            if (!file) {
+                showError('hideError', 'Файл таңдаңыз!');
+                return;
+            }
+
+            if (!message) {
+                showError('hideError', 'Хабарлама енгізіңіз!');
+                return;
+            }
+
+            document.getElementById('hideLoading').style.display = 'block';
+            document.getElementById('hideSuccess').style.display = 'none';
+            document.getElementById('hideError').style.display = 'none';
+            document.getElementById('hideBtn').disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('message', message);
+
+            try {
+                const response = await fetch('/hide', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    showError('hideError', data.error || 'Қате орын алды');
+                    return;
+                }
+
+                // Файлды жүктеп алу
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'stego_audio.wav';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showSuccess('hideSuccess', '✅ Хабарлама сәтті жасырылды! Файл жүктелді.');
+                messageInput.value = '';
+
+            } catch (error) {
+                showError('hideError', 'Қате: ' + error.message);
+            } finally {
+                document.getElementById('hideLoading').style.display = 'none';
+                document.getElementById('hideBtn').disabled = false;
+            }
+        }
+
+        // Хабарламаны алу
+        async function extractMessage() {
+            const fileInput = document.getElementById('extractFile');
+            const file = fileInput.files[0];
+
+            if (!file) return;
+
+            document.getElementById('extractLoading').style.display = 'block';
+            document.getElementById('extractResults').style.display = 'none';
+            document.getElementById('extractError').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/extract', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError('extractError', data.error);
+                    return;
+                }
+
+                if (!data.success) {
+                    showError('extractError', data.message);
+                    return;
+                }
+
+                document.getElementById('extractResults').style.display = 'block';
+                document.getElementById('extractedMessage').textContent = data.message;
+
+            } catch (error) {
+                showError('extractError', 'Қате: ' + error.message);
+            } finally {
+                document.getElementById('extractLoading').style.display = 'none';
+            }
+        }
+
+        // Хабарламаны көшіріп алу
+        function copyMessage() {
+            const message = document.getElementById('extractedMessage').textContent;
+            navigator.clipboard.writeText(message).then(() => {
+                alert('✅ Хабарлама көшірілді!');
+            });
+        }
+
+        // Қате көрсету
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+
+        // Сәттілік хабарын көрсету
+        function showSuccess(elementId, message) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.style.display = 'block';
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
